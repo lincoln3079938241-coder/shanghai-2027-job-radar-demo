@@ -1,0 +1,4 @@
+-- SQLAlchemy models are the source of truth for local development.
+-- This file documents the initial migration entry point:
+--   python scripts/seed_demo_data.py
+-- For PostgreSQL/Supabase, set DATABASE_URL=postgresql://... and run the same script.

@@ -1,0 +1,10 @@
+company_name_cn,company_name_en,company_aliases,company_type,industry,official_website,careers_url,campus_url,recruitment_platform,headquarters_city,has_shanghai_office,monitoring_status,priority_level
+示例企业A,,,民营企业,脱敏样例,,,,,上海,true,sample_only,5
+示例企业B,,,国有企业,脱敏样例,,,,,上海,true,sample_only,5
+示例企业C,,,外资企业,脱敏样例,,,,,上海,true,sample_only,5
+示例企业D,,,上市公司,脱敏样例,,,,,苏州,false,sample_only,5
+示例企业E,,,民营企业,脱敏样例,,,,,苏州,false,sample_only,5
+示例企业F,,,国有企业,脱敏样例,,,,,苏州,false,sample_only,5
+示例企业G,,,民营企业,脱敏样例,,,,,无锡,false,sample_only,5
+示例企业H,,,上市公司,脱敏样例,,,,,无锡,false,sample_only,5
+示例企业I,,,外资企业,脱敏样例,,,,,无锡,false,sample_only,5

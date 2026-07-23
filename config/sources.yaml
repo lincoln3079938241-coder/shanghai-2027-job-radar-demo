@@ -1,0 +1,22 @@
+sources:
+  - source_name: 上海学生就业创业服务网
+    source_type: government
+    source_url: https://www.firstjob.shec.edu.cn/
+    official_level: 85
+    parser_type: government_recruitment
+    enabled: false
+    crawl_frequency: daily
+  - source_name: 苏州人才网
+    source_type: government
+    source_url: https://www.szrc.cn/szrcw/
+    official_level: 85
+    parser_type: government_recruitment
+    enabled: false
+    crawl_frequency: daily
+  - source_name: 无锡市人力资源和社会保障局
+    source_type: government
+    source_url: https://hrss.wuxi.gov.cn/
+    official_level: 90
+    parser_type: government_recruitment
+    enabled: false
+    crawl_frequency: daily
