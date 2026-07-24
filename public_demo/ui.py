@@ -19,6 +19,24 @@ def inject_styles() -> None:
         }
         .hero-title {font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.04; margin: .9rem 0 .7rem;}
         .hero-copy {font-size: 1.1rem; line-height: 1.8; color: #514b42; max-width: 900px;}
+        .product-grid {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px; margin: 1rem 0 1.3rem;
+        }
+        .product-card {
+            border: 1px solid #e2ddd3; border-radius: 12px; padding: 14px;
+            background: #fcfbf8; min-height: 126px;
+        }
+        .product-card .eyebrow {
+            color: #2f7d61; font-size: .72rem; font-weight: 750; letter-spacing: .08em;
+            margin-bottom: .45rem;
+        }
+        .product-card strong {display: block; color: #332f29; margin-bottom: .35rem;}
+        .product-card p {color: #6b655b; font-size: .88rem; line-height: 1.6; margin: 0;}
+        .workflow-line {
+            border: 1px solid #dfe8e2; border-radius: 10px; padding: .85rem 1rem;
+            background: #f7faf8; color: #3f5f50; line-height: 1.75; margin: 1rem 0 1.35rem;
+        }
         .mode-card {
             border: 1px solid #dfe8e2; border-left: 4px solid #2f7d61;
             border-radius: 10px; padding: .8rem 1rem; background: #f5faf7; margin: 1rem 0 1.4rem;
@@ -29,6 +47,14 @@ def inject_styles() -> None:
             background: #f4f1eb; color: #5d574d; border: 1px solid #e2ddd3;
         }
         .source-note {color: #6b655b; font-size: .9rem;}
+        @media (max-width: 900px) {
+            .product-grid {grid-template-columns: repeat(2, minmax(0, 1fr));}
+        }
+        @media (max-width: 560px) {
+            .block-container {padding-top: 1.3rem;}
+            .product-grid {grid-template-columns: 1fr;}
+            .hero-copy {font-size: 1rem; line-height: 1.7;}
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -37,4 +63,3 @@ def inject_styles() -> None:
 
 def render_disclaimer() -> None:
     st.markdown(f'<div class="disclaimer"><strong>免责声明</strong><br>{DISCLAIMER}</div>', unsafe_allow_html=True)
-

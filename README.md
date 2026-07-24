@@ -4,11 +4,19 @@
 
 面向 2027 届校招生的公开岗位智能监测与筛选工具。项目保留了多来源采集、清洗去重、字段标准化、地区与岗位筛选、来源追溯、异常提示等核心能力。公开 Demo 默认读取脱敏样例，不需要数据库、API Key 或任何私有配置。
 
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](STREAMLIT_DEMO_URL)
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://shanghai-2027-job-radar-demo.streamlit.app/)
 
-- GitHub：`GITHUB_REPOSITORY_URL`
-- 公开 Demo：`STREAMLIT_DEMO_URL`
-- 作者：Weixin Chen
+- GitHub：[https://github.com/lincoln3079938241-coder/shanghai-2027-job-radar-demo](https://github.com/lincoln3079938241-coder/shanghai-2027-job-radar-demo)
+- 公开 Demo：[https://shanghai-2027-job-radar-demo.streamlit.app/](https://shanghai-2027-job-radar-demo.streamlit.app/)
+- 作者：陈蔚昕（Weixin Chen）
+
+## 用户问题与产品目标
+
+**用户问题：** 校招信息分散在企业官网、公共就业服务与高校网站；同一岗位可能被重复转载，来源、更新时间、招聘阶段和专业限制也缺少统一表达。求职者需要反复搜索、复制和比对，容易遗漏或误判。
+
+**产品目标：** 把公开招聘入口中的岗位线索转成可追溯、可筛选、可复核的结构化清单，降低重复搜索成本，同时保留来源、更新时间与质量状态，方便用户回到官方页面确认。
+
+**能力边界：** 当前项目主要是数据自动化、规则筛选、信息管理和产品化展示，不包含 Agent、大模型调用、智能推荐或岗位成功率预测。
 
 ## 产品截图
 
@@ -49,6 +57,15 @@
   → 来源回查与质量提示
 ```
 
+## 数据质量规则
+
+- 公开 Demo 只加载显式标记为 `is_sample=true`、`verification_status=sample_only` 的脱敏记录；
+- 使用规范化字段和内容哈希去重，不把转载次数当作岗位数量；
+- 对来源、地点、方向、阶段、更新时间等关键字段给出缺失或异常提示；
+- 每条记录保留公开入口、样例更新时间与验证状态；
+- 无法确认在招状态时不推断“开放”，岗位状态以官方页面为准；
+- 公开 Demo 不执行网络抓取，也不绕过登录、验证码、robots.txt 或访问限制。
+
 ## 本地运行
 
 推荐 Python 3.12。
@@ -69,6 +86,8 @@ streamlit run streamlit_app.py
 pytest -q
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+
+2026-07-24 本地复核：`14 passed`；`streamlit_app.py`、`public_demo/data.py` 与 `public_demo/ui.py` 编译检查通过。公开 Demo 与 GitHub 仓库均已匿名访问验证。
 
 ## 公开样例与数据原则
 
@@ -100,3 +119,9 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 - 招聘阶段和专业限制仍需人工抽查；
 - 在形成真实、可复现的 benchmark 前，不发布效果或覆盖率结论。
 
+## 迭代记录与后续规划
+
+- **MVP：** 建立来源配置、基础采集接口、清洗与统一字段；
+- **规则化：** 增加毕业年份、地区、岗位方向、招聘阶段、专业限制、去重与变更检测；
+- **公开版：** 切换为无需数据库和密钥的脱敏样例模式，增加来源与质量提示；
+- **下一步：** 建立逐来源解析测试、异常告警、核验时间与状态变更日志；只有在获得合规、真实、可复现的数据后，才评估搜索耗时或遗漏率。

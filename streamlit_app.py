@@ -16,9 +16,39 @@ st.set_page_config(
 inject_styles()
 
 st.markdown('<span class="portfolio-kicker">AI 产品经理作品集项目 · 公开 Demo</span>', unsafe_allow_html=True)
-st.markdown('<h1 class="hero-title">2027届秋招岗位雷达</h1>', unsafe_allow_html=True)
+st.markdown('<h1 class="hero-title">2027届秋招岗位雷达：从分散入口到可追溯清单</h1>', unsafe_allow_html=True)
 st.markdown(
-    '<p class="hero-copy">面向2027届校招生的公开岗位智能监测与筛选工具，通过多源信息采集、规则校验和结构化筛选，降低重复搜索和岗位遗漏。</p>',
+    '<p class="hero-copy">面向2027届校招生的公开岗位监测与筛选工具。通过公开信息采集、字段清洗、规则校验和结构化展示，减少跨平台重复搜索，并让来源、更新时间与质量状态可回查。</p>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    """
+    <div class="product-grid">
+      <div class="product-card">
+        <div class="eyebrow">用户痛点 01</div>
+        <strong>跨平台搜索成本高</strong>
+        <p>企业官网、公共就业服务和高校网站入口分散，需要反复打开与记录。</p>
+      </div>
+      <div class="product-card">
+        <div class="eyebrow">用户痛点 02</div>
+        <strong>信息分散，容易遗漏</strong>
+        <p>地点、方向、毕业年份和专业限制缺少统一字段，手工比对负担高。</p>
+      </div>
+      <div class="product-card">
+        <div class="eyebrow">数据问题</div>
+        <strong>状态与更新时间不透明</strong>
+        <p>转载内容可能重复或过时，需要保留来源、核验状态和异常提示。</p>
+      </div>
+      <div class="product-card">
+        <div class="eyebrow">产品价值</div>
+        <strong>一次整理，持续筛选</strong>
+        <p>把公开线索转为可筛选、可下载、可回查的结构化清单，减少重复劳动。</p>
+      </div>
+    </div>
+    <div class="workflow-line"><b>产品流程：</b>
+    公开招聘入口 → 合规采集或人工导入 → 清洗与字段标准化 → 去重与变更检测
+    → 地区/方向/阶段/专业规则 → 结构化筛选 → 来源回查与质量提示</div>
+    """,
     unsafe_allow_html=True,
 )
 st.markdown(
@@ -30,6 +60,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+st.caption("能力边界：当前项目主要是数据自动化、规则筛选、信息管理和产品化展示；不包含 Agent、大模型调用、智能推荐或岗位成功率预测。")
 
 jobs, load_notices = load_sample_data()
 for notice in load_notices:
@@ -158,4 +189,3 @@ with sources:
         )
 
 render_disclaimer()
-

@@ -1,8 +1,12 @@
 from pathlib import Path
 
 import pandas as pd
+from streamlit.testing.v1 import AppTest
 
 from public_demo.data import filter_jobs, load_sample_data, quality_summary
+
+
+APP_PATH = Path(__file__).resolve().parents[1] / "streamlit_app.py"
 
 
 def test_public_sample_loads_and_is_explicitly_anonymized():
@@ -50,3 +54,14 @@ def test_quality_summary_never_claims_real_jobs():
     findings = quality_summary(frame)
     assert any("脱敏样例" in item for item in findings)
 
+
+def test_homepage_explains_product_value_and_boundaries():
+    app = AppTest.from_file(str(APP_PATH), default_timeout=20).run()
+    assert not app.exception
+    text = " ".join(item.value for item in app.markdown)
+    captions = " ".join(item.value for item in app.caption)
+    assert "跨平台搜索成本高" in text
+    assert "状态与更新时间不透明" in text
+    assert "产品流程" in text
+    assert "数据自动化、规则筛选、信息管理和产品化展示" in captions
+    assert "不包含 Agent、大模型调用、智能推荐或岗位成功率预测" in captions
