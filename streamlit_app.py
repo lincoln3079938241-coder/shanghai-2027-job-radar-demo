@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import pandas as pd
 import streamlit as st
 
-from public_demo.data import filter_jobs, load_sample_data, quality_summary
+from public_demo.data import filter_jobs, find_cross_source_candidates, load_sample_data, quality_summary
 from public_demo.ui import inject_styles, render_disclaimer
 
 
@@ -15,7 +14,7 @@ st.set_page_config(
 )
 inject_styles()
 
-st.markdown('<span class="portfolio-kicker">AI 产品经理作品集项目 · 公开 Demo</span>', unsafe_allow_html=True)
+st.markdown('<span class="portfolio-kicker">数据工程 · 公开样例</span>', unsafe_allow_html=True)
 st.markdown('<h1 class="hero-title">2027届秋招岗位雷达：从分散入口到可追溯清单</h1>', unsafe_allow_html=True)
 st.markdown(
     '<p class="hero-copy">面向2027届校招生的公开岗位监测与筛选工具。通过公开信息采集、字段清洗、规则校验和结构化展示，减少跨平台重复搜索，并让来源、更新时间与质量状态可回查。</p>',
@@ -46,8 +45,8 @@ st.markdown(
       </div>
     </div>
     <div class="workflow-line"><b>产品流程：</b>
-    公开招聘入口 → 合规采集或人工导入 → 清洗与字段标准化 → 去重与变更检测
-    → 地区/方向/阶段/专业规则 → 结构化筛选 → 来源回查与质量提示</div>
+    公开样例 CSV → 样例标记准入 → 字段标准化与来源记录去重
+    → 跨来源候选复核 → 结构化筛选与来源回查</div>
     """,
     unsafe_allow_html=True,
 )
@@ -94,7 +93,7 @@ filtered = filter_jobs(
     statuses=statuses,
 )
 
-overview, quality, sources = st.tabs(["岗位雷达", "数据质量", "公开来源"])
+overview, review, quality, sources = st.tabs(["岗位雷达", "跨来源复核", "数据质量", "公开来源"])
 
 with overview:
     st.markdown('<div class="section-label">STRUCTURED FILTERING</div>', unsafe_allow_html=True)
@@ -155,6 +154,36 @@ with overview:
             mime="text/csv",
         )
 
+with review:
+    st.subheader("跨来源候选复核")
+    st.caption("基于全部已通过准入的样例。相同企业、岗位、城市、阶段与毕业年份出现在不同来源域名时，逐条列出来源供复核。")
+    candidates = find_cross_source_candidates(jobs)
+    if candidates.empty:
+        st.info("样例中暂无满足规则的跨来源候选。")
+    else:
+        st.write(f"发现 {candidates['review_group'].nunique()} 组候选，保留 {len(candidates)} 条来源记录。")
+        st.caption("冲突只比较两个来源都填写的值。留空表示待核验。")
+        st.dataframe(
+            candidates.rename(
+                columns={
+                    "review_group": "复核组",
+                    "record_id": "样例 ID",
+                    "company_name": "企业（脱敏）",
+                    "job_title": "岗位（脱敏样例）",
+                    "city": "城市",
+                    "source_name": "公开入口",
+                    "source_url": "来源链接",
+                    "status": "样例状态",
+                    "deadline": "截止日期（样例）",
+                    "conflicting_fields": "冲突字段",
+                }
+            ),
+            hide_index=True,
+            use_container_width=True,
+            column_config={"来源链接": st.column_config.LinkColumn("来源链接", display_text="访问来源")},
+        )
+
+
 with quality:
     st.markdown('<div class="section-label">DATA QUALITY</div>', unsafe_allow_html=True)
     st.subheader("异常状态与质量提示")
@@ -165,7 +194,7 @@ with quality:
 with sources:
     st.markdown('<div class="section-label">PUBLIC SOURCES</div>', unsafe_allow_html=True)
     st.subheader("公开招聘入口")
-    st.caption("这些链接在 2026-07-23 可公开访问，仅作为入口参考；不代表当前存在特定 2027 届岗位。")
+    st.caption("列表中的链接是公开入口，表内日期是样例更新时间。实际岗位和开放状态以来源页面为准。")
     if jobs.empty:
         st.info("暂无来源配置可展示。")
     else:
@@ -177,7 +206,7 @@ with sources:
                     "source_name": "来源",
                     "source_type": "来源类型",
                     "source_url": "公开入口",
-                    "updated_at": "最近人工核验",
+                    "updated_at": "样例更新时间",
                 }
             )
         )

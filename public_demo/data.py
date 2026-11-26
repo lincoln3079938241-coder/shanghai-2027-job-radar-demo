@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 from typing import Iterable
+from unicodedata import normalize
+from urllib.parse import urlsplit
 
 import pandas as pd
 
@@ -35,6 +38,28 @@ REQUIRED_COLUMNS = [
 ]
 
 
+SAMPLE_COLUMNS = REQUIRED_COLUMNS + ["canonical_key", "quality_note"]
+MATCH_FIELDS = ["company_name", "job_title", "city", "recruitment_stage", "graduation_year"]
+CONFLICT_FIELDS = {
+    "district": "区域",
+    "deadline": "截止日期",
+    "status": "样例状态",
+    "major_restriction": "专业限制",
+}
+REVIEW_COLUMNS = [
+    "review_group",
+    "record_id",
+    "company_name",
+    "job_title",
+    "city",
+    "source_name",
+    "source_url",
+    "status",
+    "deadline",
+    "conflicting_fields",
+]
+
+
 def _as_text_list(values: Iterable[str] | None) -> list[str]:
     return [str(value) for value in (values or []) if str(value)]
 
@@ -63,28 +88,42 @@ def load_sample_data(path: Path | str | None = None) -> tuple[pd.DataFrame, list
     sample_path = Path(path) if path else DEFAULT_SAMPLE_PATH
     notices: list[str] = []
     if not sample_path.exists():
-        notices.append(f"未找到公开样例数据：{sample_path.name}。页面已切换为空数据模式。")
-        return pd.DataFrame(columns=REQUIRED_COLUMNS + ["canonical_key", "quality_note"]), notices
+        notices.append("未找到公开样例 CSV，页面已切换为空数据模式。")
+        return pd.DataFrame(columns=SAMPLE_COLUMNS), notices
 
     try:
-        frame = pd.read_csv(sample_path, dtype=str, keep_default_na=False)
-    except Exception as exc:
-        notices.append(f"公开样例数据读取失败：{exc}。页面已切换为空数据模式。")
-        return pd.DataFrame(columns=REQUIRED_COLUMNS + ["canonical_key", "quality_note"]), notices
+        with sample_path.open(encoding="utf-8-sig", newline="") as sample_file:
+            reader = csv.reader(sample_file, strict=True)
+            columns = next(reader, [])
+            records = [row for row in reader if row]
+    except (OSError, UnicodeError, csv.Error):
+        notices.append("公开样例 CSV 读取失败，页面已切换为空数据模式。")
+        return pd.DataFrame(columns=SAMPLE_COLUMNS), notices
+
+    if len(set(columns)) != len(columns) or any(len(row) != len(columns) for row in records):
+        notices.append("样例 CSV 存在重复字段或列数不一致，整份输入已跳过。")
+        return pd.DataFrame(columns=SAMPLE_COLUMNS), notices
+    if not {"is_sample", "verification_status"}.issubset(columns):
+        notices.append("缺少样例标记字段，整份输入已跳过。")
+        return pd.DataFrame(columns=SAMPLE_COLUMNS), notices
+    frame = pd.DataFrame(records, columns=columns, dtype=str)
 
     missing = [column for column in REQUIRED_COLUMNS if column not in frame.columns]
-    for column in missing:
-        frame[column] = ""
     if missing:
-        notices.append("样例数据缺少部分字段，已使用空值补齐：" + "、".join(missing))
+        notices.append("样例数据缺少部分普通字段，已使用空值补齐：" + "、".join(missing))
+    frame = frame.reindex(columns=REQUIRED_COLUMNS, fill_value="")
+    frame = frame.apply(lambda column: column.str.strip())
+    frame["is_sample"] = frame["is_sample"].str.casefold().eq("true")
+    frame["verification_status"] = frame["verification_status"].str.casefold()
+    approved = frame["is_sample"] & frame["verification_status"].eq("sample_only")
+    rejected_count = int((~approved).sum())
+    if rejected_count:
+        notices.append(f"已跳过 {rejected_count} 条缺少明确公开样例标记的记录。")
+    frame = frame.loc[approved].copy()
+    if frame.empty:
+        return pd.DataFrame(columns=SAMPLE_COLUMNS), notices
 
-    frame = frame[REQUIRED_COLUMNS].copy()
-    text_columns = [column for column in REQUIRED_COLUMNS if column != "is_sample"]
-    for column in text_columns:
-        frame[column] = frame[column].astype(str).str.strip()
-    frame["is_sample"] = frame["is_sample"].astype(str).str.lower().isin({"1", "true", "yes", "是"})
     frame["canonical_key"] = frame.apply(_canonical_key, axis=1)
-
     duplicate_count = int(frame.duplicated("canonical_key").sum())
     if duplicate_count:
         notices.append(f"发现并移除 {duplicate_count} 条重复样例记录。")
@@ -95,14 +134,52 @@ def load_sample_data(path: Path | str | None = None) -> tuple[pd.DataFrame, list
     return frame, notices
 
 
+def _normalize_match_value(value: str) -> str:
+    return "".join(normalize("NFKC", value).casefold().split())
+
+
+def _source_host(url: str) -> str:
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme in {"http", "https"} and parsed.hostname:
+            return parsed.hostname.rstrip(".").removeprefix("www.")
+    except ValueError:
+        pass
+    return ""
+
+
+def find_cross_source_candidates(frame: pd.DataFrame) -> pd.DataFrame:
+    """Show provenance rows that may describe the same posting."""
+    if frame.empty:
+        return pd.DataFrame(columns=REVIEW_COLUMNS)
+
+    match_values = frame[MATCH_FIELDS].apply(lambda column: column.map(_normalize_match_value))
+    hosts = frame["source_url"].map(_source_host)
+    complete = match_values.ne("").all(axis=1) & hosts.ne("")
+    match_values = match_values.loc[complete]
+    groups = []
+    for _, matches in match_values.groupby(MATCH_FIELDS, sort=True):
+        if hosts.loc[matches.index].nunique() < 2:
+            continue
+        records = frame.loc[matches.index].copy()
+        conflicts = [
+            label
+            for column, label in CONFLICT_FIELDS.items()
+            if len(set(records[column].map(_normalize_match_value)) - {""}) > 1
+        ]
+        records["review_group"] = len(groups) + 1
+        records["conflicting_fields"] = "、".join(conflicts)
+        groups.append(records[REVIEW_COLUMNS])
+
+    return pd.concat(groups, ignore_index=True) if groups else pd.DataFrame(columns=REVIEW_COLUMNS)
+
+
 def build_quality_note(row: pd.Series) -> str:
     notes: list[str] = []
     if not row.get("deadline"):
         notes.append("截止日期未标注")
     if not row.get("source_url"):
         notes.append("缺少公开来源链接")
-    if row.get("verification_status") != "sample_only":
-        notes.append("验证状态需复核")
     if not notes:
         return "字段完整；岗位内容仍为脱敏样例"
     return "；".join(notes) + "（脱敏样例）"
@@ -152,7 +229,7 @@ def quality_summary(frame: pd.DataFrame) -> list[str]:
         findings.append("部分样例记录未标注截止日期。")
     if frame["canonical_key"].duplicated().any():
         findings.append("存在重复记录，需要重新执行去重。")
-    if not frame["is_sample"].all():
+    if not (frame["is_sample"] & frame["verification_status"].eq("sample_only")).all():
         findings.append("存在未标记为样例的记录，公开前必须复核。")
     if not findings:
         findings.append("样例数据的必要字段、去重键和样例标记检查通过。")
