@@ -1,0 +1,21 @@
+[
+  {"id": "exact-title", "left": {"job_title": "数据分析岗"}, "right": {"job_title": "数据分析岗"}, "expected": true},
+  {"id": "unicode-whitespace", "left": {"job_title": "ＮＬＰ 工程师"}, "right": {"job_title": "NLP工程师"}, "expected": true},
+  {"id": "optional-gang", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗"}, "expected": true},
+  {"id": "optional-gangwei", "left": {"job_title": "供应链计划岗"}, "right": {"job_title": "供应链计划岗位"}, "expected": true},
+  {"id": "anonymized-display", "left": {"job_title": "经营分析岗（脱敏示例）"}, "right": {"job_title": "经营分析"}, "expected": true},
+  {"id": "suffix-after-marker", "left": {"job_title": "数据分析岗（脱敏示例）"}, "right": {"job_title": "数据分析岗（脱敏示例）岗"}, "expected": true},
+  {"id": "unsupported-role", "left": {"job_title": "数据科学"}, "right": {"job_title": "数据科学岗"}, "expected": true},
+  {"id": "unsupported-synonym", "left": {"job_title": "业务分析"}, "right": {"job_title": "商业分析"}, "expected": true},
+  {"id": "seniority-marker", "left": {"job_title": "高级数据分析岗位"}, "right": {"job_title": "数据分析岗"}, "expected": false},
+  {"id": "internship-marker", "left": {"job_title": "数据分析实习岗"}, "right": {"job_title": "数据分析岗"}, "expected": false},
+  {"id": "team-qualifier", "left": {"job_title": "数据分析岗位（增长组）"}, "right": {"job_title": "数据分析岗（客服组）"}, "expected": false},
+  {"id": "adjacent-function", "left": {"job_title": "数据分析岗"}, "right": {"job_title": "数据治理岗"}, "expected": false},
+  {"id": "ambiguous-role", "left": {"job_title": "运营"}, "right": {"job_title": "运营岗"}, "expected": false},
+  {"id": "different-stage", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "recruitment_stage": "春招观察"}, "expected": false},
+  {"id": "different-city", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "city": "苏州"}, "expected": false},
+  {"id": "different-employer", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "company_name": "示例企业B"}, "expected": false},
+  {"id": "different-cohort", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "graduation_year": "2028"}, "expected": false},
+  {"id": "missing-boundary", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "recruitment_stage": ""}, "expected": false},
+  {"id": "same-source", "left": {"job_title": "数据分析"}, "right": {"job_title": "数据分析岗", "source_url": "https://www.source-one.example/other"}, "expected": false}
+]

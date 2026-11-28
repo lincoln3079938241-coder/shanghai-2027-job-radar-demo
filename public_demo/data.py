@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+import re
 from typing import Iterable
 from unicodedata import normalize
 from urllib.parse import urlsplit
@@ -40,6 +41,10 @@ REQUIRED_COLUMNS = [
 
 SAMPLE_COLUMNS = REQUIRED_COLUMNS + ["canonical_key", "quality_note"]
 MATCH_FIELDS = ["company_name", "job_title", "city", "recruitment_stage", "graduation_year"]
+TITLE_VARIANT_RE = re.compile(
+    r"(数据分析|经营分析|业务分析|策略分析|数据治理|供应链计划|供应链运营|产品运营|用户研究)"
+    r"(?:岗位|岗)?(?:\(脱敏示例\)(?:岗位|岗)?)?"
+)
 CONFLICT_FIELDS = {
     "district": "区域",
     "deadline": "截止日期",
@@ -56,6 +61,7 @@ REVIEW_COLUMNS = [
     "source_url",
     "status",
     "deadline",
+    "match_rule",
     "conflicting_fields",
 ]
 
@@ -148,12 +154,22 @@ def _source_host(url: str) -> str:
     return ""
 
 
-def find_cross_source_candidates(frame: pd.DataFrame) -> pd.DataFrame:
-    """Show provenance rows that may describe the same posting."""
+def find_cross_source_candidates(frame: pd.DataFrame, *, match_title_variants: bool = True) -> pd.DataFrame:
+    """Show provenance rows that may describe the same posting.
+
+    The exact title rule is retained as a comparison baseline for evaluation.
+    """
     if frame.empty:
         return pd.DataFrame(columns=REVIEW_COLUMNS)
 
     match_values = frame[MATCH_FIELDS].apply(lambda column: column.map(_normalize_match_value))
+    exact_titles = match_values["job_title"].copy()
+    if match_title_variants:
+        def title_key(title: str) -> str:
+            variant = TITLE_VARIANT_RE.fullmatch(title)
+            return variant[1] if variant else title
+
+        match_values["job_title"] = exact_titles.map(title_key)
     hosts = frame["source_url"].map(_source_host)
     complete = match_values.ne("").all(axis=1) & hosts.ne("")
     match_values = match_values.loc[complete]
@@ -168,6 +184,7 @@ def find_cross_source_candidates(frame: pd.DataFrame) -> pd.DataFrame:
             if len(set(records[column].map(_normalize_match_value)) - {""}) > 1
         ]
         records["review_group"] = len(groups) + 1
+        records["match_rule"] = "title_variant" if exact_titles.loc[matches.index].nunique() > 1 else "exact_title"
         records["conflicting_fields"] = "、".join(conflicts)
         groups.append(records[REVIEW_COLUMNS])
 

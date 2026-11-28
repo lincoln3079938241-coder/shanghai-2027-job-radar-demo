@@ -156,7 +156,7 @@ with overview:
 
 with review:
     st.subheader("跨来源候选复核")
-    st.caption("基于全部已通过准入的样例。相同企业、岗位、城市、阶段与毕业年份出现在不同来源域名时，逐条列出来源供复核。")
+    st.caption("企业、城市、阶段和毕业年份一致时，只允许指定岗位标题的「岗」「岗位」等写法差异。候选保留不同域名的原始记录供复核。")
     candidates = find_cross_source_candidates(jobs)
     if candidates.empty:
         st.info("样例中暂无满足规则的跨来源候选。")
@@ -164,7 +164,9 @@ with review:
         st.write(f"发现 {candidates['review_group'].nunique()} 组候选，保留 {len(candidates)} 条来源记录。")
         st.caption("冲突只比较两个来源都填写的值。留空表示待核验。")
         st.dataframe(
-            candidates.rename(
+            candidates.assign(
+                match_rule=candidates["match_rule"].map({"exact_title": "标题一致", "title_variant": "标题变体"})
+            ).rename(
                 columns={
                     "review_group": "复核组",
                     "record_id": "样例 ID",
@@ -175,6 +177,7 @@ with review:
                     "source_url": "来源链接",
                     "status": "样例状态",
                     "deadline": "截止日期（样例）",
+                    "match_rule": "匹配依据",
                     "conflicting_fields": "冲突字段",
                 }
             ),
